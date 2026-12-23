@@ -1,22 +1,21 @@
 ---
 name: ship
 description: >-
-  Loudini's ship gate. Runs this repo's real gate (preflight, ControlFile contract tests,
-  plugin typecheck+build, app build), gates on a cross-review, prepares the commit as a
-  runnable script and, when the change is release-worthy, walks the version-bump, CHANGELOG,
-  push, release.sh sequence. Prepares commands; never runs git writes and never publishes.
-  Examples: "ship", "ship it", "ship and release". Pass "skip-review" to bypass the
-  cross-review, "commit-only" to skip the gate, "release" to go straight to the release
-  sequence.
+  Loudini's ship gate. Use for "ship", "ship it", "ship and release". Runs this repo's
+  real gate (preflight, ControlFile contract tests, plugin typecheck and build, app
+  build), reviews the diff, prepares the commit as a runnable script and, when the
+  change is release-worthy, walks the version bump, CHANGELOG, push and release.sh.
+  Prepares commands; never runs git writes and never publishes. Pass "skip-review" to
+  skip the review, "commit-only" to skip the gate, "release" to go straight to the
+  release sequence.
 argument-hint: "[optional: skip-review | commit-only | release]"
 ---
 
 # Ship gate, Loudini
 
-Project-level skill: **shadows the global `ship`**. Everything the generic version
-discovers by reading the repo is pre-encoded here, plus the release sequence, which
-the generic version does not cover. There is no root `package.json`, so the shared
-gate resolver has nothing to expand here; the gate below is the whole gate.
+Project-level skill, **not Claude Code's built-in `/ship`**, which commits, pushes and opens
+a pull request itself. If the built-in one started instead, stop and follow this file. There
+is no root `package.json`; the gate below is the whole gate.
 
 **Read-only except for running the gate. NEVER run `git` write commands, NEVER run
 `scripts/release.sh`, NEVER run `xcrun notarytool`/`stapler`. Prepare them for the
@@ -65,12 +64,11 @@ Run it when the diff touches `scripts/`.
 - **The version lives in five files.** Never hand-edit; `scripts/bump-version.sh` writes
   all five and preflight enforces agreement.
 
-## Cross-review
+## Review
 
-Same rule as the global skill: print the diff fingerprint, run `cross-review review-only`
-on the diff, and treat an unresolved CRITICAL/HIGH as a block. Weight the audio render
-path and `scripts/` hardest: a bug there is either silence for the user or a wrong
-artifact published under the maintainer's Developer ID.
+Review the diff with `/code-review` (without `--fix` or `--comment`) and treat an unresolved
+serious bug as a block. Weight the audio render path and `scripts/` hardest: a bug there is
+either silence for the user or a wrong artifact published under the maintainer's Developer ID.
 
 ## Commit
 
@@ -121,16 +119,18 @@ Rules for that script:
 - The message goes to a `mktemp` file, never `-m "..."` and never `msg=$(cat <<'EOF' ...)`:
   bodies carry apostrophes and backticks, and macOS bash 3.2 dies on an apostrophe inside
   a heredoc inside `$( )`.
-- The attribution grep stays even though `.githooks/commit-msg` is live
-  (`core.hooksPath = .githooks`): the hook rejects attribution but knows nothing about
-  the author identity, and GitHub cannot resolve `contact@pim.gg` or `clawd@pim.gg`.
+- The attribution grep stays even where `.githooks/commit-msg` is live. That hook only runs
+  when `git config --get core.hooksPath` prints `.githooks`, which a fresh clone does not
+  have; when it prints nothing, tell the user to run `git config core.hooksPath .githooks`.
+  The hook also knows nothing about the author identity, and GitHub cannot resolve
+  `contact@pim.gg` or `clawd@pim.gg`.
 - `echo` a marker before each step so a failure is legible; cleanup, if any, goes last,
   after the push, and pauses for a `y` first.
 - Then `grep` the written file for `pimmesz/Loudini` and confirm the `cd` line before
   emitting the run-line. **You write the file. The user runs it.** The run line
   (`bash /tmp/ship-Loudini.sh`) is the last thing in your response.
 
-## Release sequence (this is what the generic skill lacks)
+## Release sequence
 
 Shipping is not releasing. A commit+push publishes nothing: releases are **local-only**
 via `scripts/release.sh`. There is no cloud release workflow, and no signing secret
