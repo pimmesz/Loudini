@@ -70,6 +70,17 @@ Review the diff with `/code-review` (without `--fix` or `--comment`) and treat a
 serious bug as a block. Weight the audio render path and `scripts/` hardest: a bug there is
 either silence for the user or a wrong artifact published under the maintainer's Developer ID.
 
+When the diff touches that audio path, `scripts/release.sh`, signing or the update feed, also get
+a second opinion from Codex. Read `~/.claude/skills/_shared/codex-check.md` first, then run:
+
+```sh
+node ~/.claude/skills/_shared/codex-check.mjs diff --repo . --focus "<the risk>" --out <file outside the repo>
+```
+
+It reviews the uncommitted change on a filtered, read-only copy. Check each finding in the code
+yourself; a real `blocker` or `major` is a block. If it did not run (exit 4, or the script is
+missing), say so and go on only if the user agrees.
+
 ## Commit
 
 ONE conventional commit for the whole gated unit. Stage by explicit paths from
